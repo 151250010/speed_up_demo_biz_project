@@ -1,0 +1,67 @@
+server:
+  port: ${APP_PORT:8080}
+
+spring:
+  application:
+    name: speed_up_demo_biz_project
+
+  # MySQL 数据源
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/demo?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root123}
+    driver-class-name: ${MYSQL_DRIVER:com.mysql.cj.jdbc.Driver}
+
+  # Redis
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+# MyBatis-Plus
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+# Doris 数据源 (独立 Hikari)
+doris:
+  datasource:
+    jdbc-url: ${DORIS_JDBC_URL:jdbc:mysql://localhost:9030/demo}
+    username: ${DORIS_USERNAME:root}
+    password: ${DORIS_PASSWORD:}
+    driver-class-name: ${DORIS_DRIVER:com.mysql.cj.jdbc.Driver}
+
+# RocketMQ
+rocketmq:
+  name-server: ${ROCKETMQ_NAMESRV:localhost:9876}
+  producer:
+    group: ${ROCKETMQ_PRODUCER_GROUP:ORDER_PRODUCER_GROUP}
+
+# 应用自定义配置
+app:
+  mq:
+    topic:
+      order-event: ${MQ_TOPIC_ORDER_EVENT:ORDER_EVENT_TOPIC}
+      cdc-order: ${MQ_TOPIC_CDC_ORDER:CDC_ORDER_TOPIC}
+    consumer-group:
+      doris-sync: ${MQ_CG_DORIS_SYNC:DORIS_SYNC_GROUP}
+      cdc-sync: ${MQ_CG_CDC_SYNC:CDC_SYNC_GROUP}
+
+# Dubbo
+dubbo:
+  application:
+    name: ${DUBBO_APP_NAME:speed_up_demo_biz_project}
+  registry:
+    address: nacos://${NACOS_HOST:localhost}:${NACOS_PORT:8848}
+  protocol:
+    name: dubbo
+    port: ${DUBBO_PROTOCOL_PORT:20880}
+
+logging:
+  level:
+    com.demo: DEBUG

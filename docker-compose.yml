@@ -1,0 +1,171 @@
+services:
+  # MySQL 8 (binlog ROW)
+  mysql:
+    image: mysql:8.0
+    container_name: demo-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: demo
+    ports:
+      - "3306:3306"
+    command: >
+      --server-id=1
+      --log-bin=mysql-bin
+      --binlog-format=ROW
+      --binlog-row-image=FULL
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql-data:/var/lib/mysql
+    networks:
+      - demo-net
+
+  # Redis 7
+  redis:
+    image: redis:7-alpine
+    container_name: demo-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - demo-net
+
+  # RocketMQ NameServer
+  rocketmq-namesrv:
+    image: apache/rocketmq:5.3.2
+    container_name: demo-rocketmq-namesrv
+    ports:
+      - "9876:9876"
+    command: sh mqnamesrv
+    environment:
+      JAVA_OPT_EXT: "-Xms256m -Xmx256m -Xmn128m"
+    networks:
+      - demo-net
+
+  # RocketMQ Broker
+  rocketmq-broker:
+    image: apache/rocketmq:5.3.2
+    container_name: demo-rocketmq-broker
+    ports:
+      - "10911:10911"
+      - "10909:10909"
+    command: sh mqbroker -c /home/rocketmq/broker.conf
+    environment:
+      JAVA_OPT_EXT: "-Xms256m -Xmx256m -Xmn128m"
+    volumes:
+      - ./rocketmq/broker.conf:/home/rocketmq/broker.conf:ro
+    depends_on:
+      - rocketmq-namesrv
+    networks:
+      - demo-net
+
+  # RocketMQ Console
+  rocketmq-console:
+    image: apacherocketmq/rocketmq-dashboard:latest
+    container_name: demo-rocketmq-console
+    ports:
+      - "8081:8080"
+    environment:
+      JAVA_OPTS: "-Drocketmq.namesrv.addr=rocketmq-namesrv:9876 -Dcom.rocketmq.sendRocketMQMessageMsg=true"
+    depends_on:
+      - rocketmq-namesrv
+    networks:
+      - demo-net
+
+  # Nacos
+  nacos:
+    image: nacos/nacos-server:v2.2.3
+    container_name: demo-nacos
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    environment:
+      MODE: standalone
+      NACOS_AUTH_ENABLE: "false"
+    networks:
+      - demo-net
+
+  # Canal Server
+  canal-server:
+    image: canal/canal-server:v1.1.7
+    container_name: demo-canal
+    ports:
+      - "11111:11111"
+    environment:
+      canal.auto.scan: "false"
+      canal.destinations: demo
+      canal.instance.master.address: mysql:3306
+      canal.instance.dbUsername: root
+      canal.instance.dbPassword: root123
+      canal.instance.connectionCharset: UTF-8
+      canal.instance.tsdb.enable: "true"
+      canal.instance.gtidon: "false"
+      canal.mq.topic: CDC_ORDER_TOPIC
+      canal.mq.dynamicTopic: CDC_ORDER_TOPIC
+      canal.serverMode: rocketMQ
+      rocketmq.producer.group: canal-producer-group
+      rocketmq.namesrv.addr: rocketmq-namesrv:9876
+    depends_on:
+      - mysql
+      - rocketmq-namesrv
+      - rocketmq-broker
+    networks:
+      - demo-net
+
+  # Apache Doris (all-in-one)
+  doris:
+    image: apache/doris:doris-all-in-one-2.1.0
+    container_name: demo-doris
+    ports:
+      - "8030:8030"
+      - "9030:9030"
+      - "8040:8040"
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./sql/doris-init.sql:/docker-entrypoint-initdb.d/doris-init.sql
+      - doris-data:/opt/apache-doris
+    networks:
+      - demo-net
+
+  # Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: demo-app
+    ports:
+      - "8080:8080"
+      - "20880:20880"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: root123
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ROCKETMQ_HOST: rocketmq-namesrv
+      ROCKETMQ_PORT: 9876
+      NACOS_HOST: nacos
+      NACOS_PORT: 8848
+      DORIS_HOST: doris
+      DORIS_PORT: 9030
+    depends_on:
+      - mysql
+      - redis
+      - rocketmq-namesrv
+      - rocketmq-broker
+      - nacos
+      - canal-server
+      - doris
+    networks:
+      - demo-net
+
+volumes:
+  mysql-data:
+  doris-data:
+
+networks:
+  demo-net:
+    driver: bridge

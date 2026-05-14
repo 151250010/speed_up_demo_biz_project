@@ -1,0 +1,66 @@
+server:
+  port: ${APP_PORT:8080}
+
+spring:
+  application:
+    name: speed_up_demo_biz_project
+
+  # MySQL 数据源 (Docker 环境)
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/demo?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Redis (Docker 环境)
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+# MyBatis-Plus
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+# Doris 数据源 (Docker 环境)
+doris:
+  datasource:
+    jdbc-url: jdbc:mysql://${DORIS_HOST:doris}:${DORIS_PORT:9030}/demo
+    username: ${DORIS_USERNAME:root}
+    password: ${DORIS_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+# RocketMQ (Docker 环境)
+rocketmq:
+  name-server: ${ROCKETMQ_HOST:rocketmq}:${ROCKETMQ_PORT:9876}
+  producer:
+    group: ORDER_PRODUCER_GROUP
+
+# 应用自定义配置
+app:
+  mq:
+    topic:
+      order-event: ORDER_EVENT_TOPIC
+      cdc-order: CDC_ORDER_TOPIC
+    consumer-group:
+      doris-sync: DORIS_SYNC_GROUP
+      cdc-sync: CDC_SYNC_GROUP
+
+# Dubbo (Docker 环境)
+dubbo:
+  application:
+    name: speed_up_demo_biz_project
+  registry:
+    address: nacos://${NACOS_HOST:nacos}:${NACOS_PORT:8848}
+  protocol:
+    name: dubbo
+    port: ${DUBBO_PROTOCOL_PORT:20880}
+
+logging:
+  level:
+    com.demo: INFO
